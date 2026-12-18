@@ -1,0 +1,38 @@
+services:
+  homr:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        HOMR_BACKEND: cuda
+    container_name: homr-studio
+    ports:
+      - "${HOMR_PORT:-8100}:8100"
+    environment:
+      - OMR_SHARED_TOKEN=${OMR_SHARED_TOKEN:-}
+      - CORS_ORIGINS=${CORS_ORIGINS:-*}
+      - HOMR_TIMEOUT_PER_PAGE_SEC=${HOMR_TIMEOUT_PER_PAGE_SEC:-180}
+    volumes:
+      - homr_cache:/root/.cache
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  # Optional free HTTPS Quick Tunnel so phones/tablets can connect over HTTPS
+  # without mixed-content blocks. Start via: docker compose --profile tunnel up -d
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: homr-studio-tunnel
+    profiles: ["tunnel"]
+    depends_on:
+      - homr
+    command: tunnel --no-autoupdate --url http://homr:8100
+    restart: unless-stopped
+
+volumes:
+  homr_cache:

@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HOMR Studio — Multi-Page Sheet Music to MusicXML</title>
+    <style>
+      :root {
+        --bg: #090d16;
+        --surface: #111827;
+        --elevated: #1b2436;
+        --border: #263248;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --cyan: #22d3ee;
+        --emerald: #34d399;
+        --rose: #fb7185;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100dvh;
+        padding: 16px;
+      }
+      .wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 18px;
+      }
+      header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+      h1 { margin: 0; font-size: 1.2rem; }
+      .sub { margin: 4px 0 0; font-size: 0.82rem; color: var(--muted); }
+      .badge {
+        display: inline-flex; align-items: center; gap: 6px;
+        font-size: 0.75rem; font-weight: 600;
+        padding: 5px 10px; border-radius: 999px;
+        border: 1px solid var(--border); background: var(--elevated);
+      }
+      .badge.ok { border-color: rgba(52, 211, 153, 0.45); color: var(--emerald); background: rgba(52, 211, 153, 0.12); }
+      .badge.err { border-color: rgba(251, 113, 133, 0.45); color: var(--rose); background: rgba(251, 113, 133, 0.12); }
+      .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+      input[type="text"], input[type="password"] {
+        width: 100%; background: var(--bg); color: var(--text);
+        border: 1px solid var(--border); border-radius: 10px;
+        padding: 9px 12px; font-size: 0.85rem;
+      }
+      label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
+      .grid2 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+      @media (min-width: 600px) { .grid2 { grid-template-columns: 2fr 1fr; } }
+      button {
+        cursor: pointer; border: 1px solid var(--border); border-radius: 10px;
+        background: var(--elevated); color: var(--text);
+        font-size: 0.82rem; font-weight: 600; padding: 9px 14px;
+      }
+      button:hover:not(:disabled) { border-color: var(--cyan); }
+      button:disabled { opacity: 0.45; cursor: not-allowed; }
+      button.primary { background: var(--cyan); color: #04131c; border-color: transparent; }
+      button.primary:hover:not(:disabled) { filter: brightness(1.08); }
+      button.danger { color: var(--rose); }
+      .dropzone {
+        margin-top: 12px; border: 2px dashed var(--border); border-radius: 14px;
+        padding: 26px 16px; text-align: center; cursor: pointer;
+        background: rgba(9, 13, 22, 0.6);
+      }
+      .dropzone:hover { border-color: rgba(34, 211, 238, 0.6); }
+      .list { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+      .item {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        padding: 8px 10px; border-radius: 10px;
+        border: 1px solid var(--border); background: var(--bg);
+      }
+      .item-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+      .item img, .pdf-tag {
+        width: 40px; height: 40px; border-radius: 6px; object-fit: cover;
+        border: 1px solid var(--border); flex-shrink: 0;
+      }
+      .pdf-tag { display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700; color: #fbbf24; }
+      .page-num {
+        font-family: ui-monospace, monospace; font-size: 0.72rem; font-weight: 700;
+        padding: 2px 6px; border-radius: 6px; background: rgba(34, 211, 238, 0.16); color: var(--cyan);
+      }
+      .fname { font-size: 0.84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .fsize { font-size: 0.72rem; color: var(--muted); }
+      .item-actions { display: flex; gap: 4px; flex-shrink: 0; }
+      .item-actions button { padding: 5px 8px; font-size: 0.75rem; }
+      .status { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 0.82rem; display: none; }
+      .status.show { display: block; }
+      .status.ok { background: rgba(52, 211, 153, 0.12); border: 1px solid rgba(52, 211, 153, 0.4); color: #a7f3d0; }
+      .status.err { background: rgba(251, 113, 133, 0.12); border: 1px solid rgba(251, 113, 133, 0.4); color: #fecdd3; }
+      .status.info { background: rgba(34, 211, 238, 0.12); border: 1px solid rgba(34, 211, 238, 0.4); color: #cffafe; }
+      a { color: var(--cyan); }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="card">
+        <header>
+          <div>
+            <h1>HOMR Studio</h1>
+            <p class="sub">Self-hosted GPU/CPU Multi-Page Sheet Music → MusicXML Converter</p>
+          </div>
+          <span id="healthBadge" class="badge">Checking engine…</span>
+        </header>
+      </div>
+
+      <div class="card">
+        <div class="grid2">
+          <div>
+            <label for="titleInput">Song Title (optional)</label>
+            <input id="titleInput" type="text" placeholder="e.g. Moonlight Sonata Mvt 1" />
+          </div>
+          <div id="tokenWrap" style="display: none">
+            <label for="tokenInput">Access Token (X-OMR-Token)</label>
+            <input id="tokenInput" type="password" placeholder="Required by server" />
+          </div>
+        </div>
+
+        <input id="fileInput" type="file" multiple accept="image/*,.pdf" hidden />
+        <input id="camInput" type="file" accept="image/*" capture="environment" hidden />
+
+        <div class="row" style="margin-top: 12px">
+          <button id="addBtn" type="button">+ Add Pages / PDF</button>
+          <button id="camBtn" type="button">Snap Photo</button>
+          <button id="clearBtn" type="button" class="danger" style="margin-left: auto; display: none">Clear</button>
+        </div>
+
+        <div id="dropzone" class="dropzone">
+          <strong>Drop sheet music photos or a multi-page PDF here</strong>
+          <p class="sub">Select Page 1, Page 2, Page 3… in order. Reorder below before converting.</p>
+        </div>
+
+        <div id="pageList" class="list"></div>
+
+        <div class="row" style="margin-top: 14px; justify-content: flex-end">
+          <button id="convertBtn" type="button" class="primary" disabled>Convert to MusicXML</button>
+        </div>
+
+        <div id="statusBox" class="status"></div>
+      </div>
+
+      <p class="sub" style="text-align: center">
+        Powered by <a href="https://github.com/liebharc/homr" target="_blank" rel="noreferrer">liebharc/homr</a>
+        · API docs at <a href="/docs">/docs</a>
+      </p>
+    </div>
+
+    <script>
+      const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+      let pages = [];
+
+      const healthBadge = document.getElementById('healthBadge');
+      const tokenWrap = document.getElementById('tokenWrap');
+      const tokenInput = document.getElementById('tokenInput');
+      const titleInput = document.getElementById('titleInput');
+      const fileInput = document.getElementById('fileInput');
+      const camInput = document.getElementById('camInput');
+      const dropzone = document.getElementById('dropzone');
+      const pageList = document.getElementById('pageList');
+      const clearBtn = document.getElementById('clearBtn');
+      const convertBtn = document.getElementById('convertBtn');
+      const statusBox = document.getElementById('statusBox');
+
+      function setStatus(kind, msg) {
+        statusBox.className = 'status show ' + kind;
+        statusBox.textContent = msg;
+      }
+
+      async function checkHealth() {
+        try {
+          const res = await fetch('/health');
+          const data = await res.json();
+          if (data.token_required) tokenWrap.style.display = 'block';
+          if (data.status === 'ok') {
+            healthBadge.className = 'badge ok';
+            healthBadge.textContent = data.cuda_available ? 'CUDA GPU Ready' : 'CPU Ready';
+          } else {
+            healthBadge.className = 'badge err';
+            healthBadge.textContent = 'HOMR Missing';
+          }
+        } catch {
+          healthBadge.className = 'badge err';
+          healthBadge.textContent = 'Offline';
+        }
+      }
+
+      function addFiles(fileList) {
+        const sorted = Array.from(fileList || []).sort((a, b) => collator.compare(a.name, b.name));
+        for (const file of sorted) {
+          const preview = file.type === 'application/pdf' ? null : URL.createObjectURL(file);
+          pages.push({ file, preview });
+        }
+        render();
+      }
+
+      function render() {
+        pageList.innerHTML = '';
+        clearBtn.style.display = pages.length ? 'inline-block' : 'none';
+        convertBtn.disabled = pages.length === 0;
+        convertBtn.textContent = pages.length
+          ? `Convert ${pages.length} Page${pages.length === 1 ? '' : 's'} to MusicXML`
+          : 'Convert to MusicXML';
+
+        pages.forEach((p, idx) => {
+          const el = document.createElement('div');
+          el.className = 'item';
+          const thumb = p.preview
+            ? `<img src="${p.preview}" alt="Page ${idx + 1}" />`
+            : `<div class="pdf-tag">PDF</div>`;
+          el.innerHTML = `
+            <div class="item-left">
+              <span class="page-num">P${idx + 1}</span>
+              ${thumb}
+              <div style="min-width:0">
+                <div class="fname"></div>
+                <div class="fsize">${Math.round(p.file.size / 1024)} KB</div>
+              </div>
+            </div>
+            <div class="item-actions">
+              <button type="button" data-act="up" ${idx === 0 ? 'disabled' : ''}>↑</button>
+              <button type="button" data-act="down" ${idx === pages.length - 1 ? 'disabled' : ''}>↓</button>
+              <button type="button" data-act="rm" class="danger">✕</button>
+            </div>
+          `;
+          el.querySelector('.fname').textContent = p.file.name;
+          el.querySelector('[data-act="up"]').onclick = () => {
+            [pages[idx - 1], pages[idx]] = [pages[idx], pages[idx - 1]];
+            render();
+          };
+          el.querySelector('[data-act="down"]').onclick = () => {
+            [pages[idx + 1], pages[idx]] = [pages[idx], pages[idx + 1]];
+            render();
+          };
+          el.querySelector('[data-act="rm"]').onclick = () => {
+            if (p.preview) URL.revokeObjectURL(p.preview);
+            pages.splice(idx, 1);
+            render();
+          };
+          pageList.appendChild(el);
+        });
+      }
+
+      document.getElementById('addBtn').onclick = () => fileInput.click();
+      document.getElementById('camBtn').onclick = () => camInput.click();
+      dropzone.onclick = () => fileInput.click();
+      dropzone.ondragover = (e) => e.preventDefault();
+      dropzone.ondrop = (e) => {
+        e.preventDefault();
+        addFiles(e.dataTransfer.files);
+      };
+      fileInput.onchange = () => { addFiles(fileInput.files); fileInput.value = ''; };
+      camInput.onchange = () => { addFiles(camInput.files); camInput.value = ''; };
+      clearBtn.onclick = () => {
+        pages.forEach((p) => p.preview && URL.revokeObjectURL(p.preview));
+        pages = [];
+        render();
+      };
+
+      convertBtn.onclick = async () => {
+        if (!pages.length) return;
+        convertBtn.disabled = true;
+        setStatus('info', `Running HOMR OMR on ${pages.length} file(s)…`);
+
+        const form = new FormData();
+        pages.forEach((p) => form.append('files', p.file, p.file.name));
+        if (titleInput.value.trim()) form.append('title', titleInput.value.trim());
+
+        const headers = {};
+        if (tokenInput.value.trim()) headers['X-OMR-Token'] = tokenInput.value.trim();
+
+        try {
+          const res = await fetch('/convert', { method: 'POST', headers, body: form });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+
+          const blob = new Blob([data.musicxml], { type: 'application/vnd.recordare.musicxml+xml' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = data.filename || 'score.musicxml';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+
+          const mode = data.cuda_used ? 'CUDA GPU' : 'CPU';
+          setStatus('ok', `Downloaded ${data.filename} (${data.page_count} page(s), ${mode}, ${data.elapsed_sec}s).`);
+        } catch (err) {
+          setStatus('err', err.message || 'Conversion failed.');
+        } finally {
+          convertBtn.disabled = pages.length === 0;
+        }
+      };
+
+      checkHealth();
+    </script>
+  </body>
+</html>

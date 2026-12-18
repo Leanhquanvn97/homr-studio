@@ -1,0 +1,11 @@
+# CPU-only override for macOS, Linux, or Windows PCs without an NVIDIA GPU:
+#   docker compose -f docker-compose.yml -f docker-compose.cpu.yml up -d --build
+services:
+  homr:
+    build:
+      args:
+        HOMR_BACKEND: cpu
+    deploy:
+      resources:
+        reservations:
+          devices: []
