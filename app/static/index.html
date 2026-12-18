@@ -25,7 +25,7 @@
         min-height: 100dvh;
         padding: 16px;
       }
-      .wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+      .wrap { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
       .card {
         background: var(--surface);
         border: 1px solid var(--border);
@@ -43,19 +43,22 @@
       }
       .badge.ok { border-color: rgba(52, 211, 153, 0.45); color: var(--emerald); background: rgba(52, 211, 153, 0.12); }
       .badge.err { border-color: rgba(251, 113, 133, 0.45); color: var(--rose); background: rgba(251, 113, 133, 0.12); }
-      .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-      input[type="text"], input[type="password"] {
+      .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 4px; margin-bottom: 14px; }
+      .tab { background: transparent; border: none; color: var(--muted); border-radius: 8px; padding: 8px 12px; font-weight: 600; }
+      .tab.active { background: rgba(34, 211, 238, 0.16); color: var(--cyan); }
+      .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      input[type="text"], input[type="password"], input[type="number"] {
         width: 100%; background: var(--bg); color: var(--text);
         border: 1px solid var(--border); border-radius: 10px;
-        padding: 9px 12px; font-size: 0.85rem;
+        padding: 8px 11px; font-size: 0.84rem;
       }
-      label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
+      label { display: block; font-size: 0.74rem; color: var(--muted); margin-bottom: 4px; }
       .grid2 { display: grid; grid-template-columns: 1fr; gap: 10px; }
       @media (min-width: 600px) { .grid2 { grid-template-columns: 2fr 1fr; } }
       button {
         cursor: pointer; border: 1px solid var(--border); border-radius: 10px;
         background: var(--elevated); color: var(--text);
-        font-size: 0.82rem; font-weight: 600; padding: 9px 14px;
+        font-size: 0.8rem; font-weight: 600; padding: 8px 13px;
       }
       button:hover:not(:disabled) { border-color: var(--cyan); }
       button:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -64,7 +67,7 @@
       button.danger { color: var(--rose); }
       .dropzone {
         margin-top: 12px; border: 2px dashed var(--border); border-radius: 14px;
-        padding: 26px 16px; text-align: center; cursor: pointer;
+        padding: 24px 16px; text-align: center; cursor: pointer;
         background: rgba(9, 13, 22, 0.6);
       }
       .dropzone:hover { border-color: rgba(34, 211, 238, 0.6); }
@@ -88,6 +91,36 @@
       .fsize { font-size: 0.72rem; color: var(--muted); }
       .item-actions { display: flex; gap: 4px; flex-shrink: 0; }
       .item-actions button { padding: 5px 8px; font-size: 0.75rem; }
+      .thumb-grid {
+        margin-top: 12px;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+      @media (min-width: 600px) { .thumb-grid { grid-template-columns: repeat(4, 1fr); } }
+      .thumb-card {
+        position: relative;
+        border: 2px solid var(--border);
+        border-radius: 10px;
+        background: #fff;
+        overflow: hidden;
+        cursor: pointer;
+        padding: 0;
+        text-align: left;
+      }
+      .thumb-card.selected { border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.35); }
+      .thumb-card img { width: 100%; height: 180px; object-fit: contain; display: block; background: #fff; }
+      .thumb-footer {
+        background: var(--elevated); color: var(--text);
+        font-size: 0.74rem; padding: 5px 8px;
+        display: flex; justify-content: space-between; align-items: center;
+      }
+      .sel-order {
+        position: absolute; top: 6px; right: 6px;
+        background: var(--cyan); color: #04131c;
+        font-weight: 800; font-size: 0.72rem;
+        padding: 2px 7px; border-radius: 999px;
+      }
       .status { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 0.82rem; display: none; }
       .status.show { display: block; }
       .status.ok { background: rgba(52, 211, 153, 0.12); border: 1px solid rgba(52, 211, 153, 0.4); color: #a7f3d0; }
@@ -102,17 +135,22 @@
         <header>
           <div>
             <h1>HOMR Studio</h1>
-            <p class="sub">Self-hosted GPU/CPU Multi-Page Sheet Music → MusicXML Converter</p>
+            <p class="sub">Self-hosted GPU/CPU Multi-Page Sheet Music &amp; Book PDF → MusicXML</p>
           </div>
           <span id="healthBadge" class="badge">Checking engine…</span>
         </header>
       </div>
 
       <div class="card">
-        <div class="grid2">
+        <div class="tabs">
+          <button id="tabPdf" type="button" class="tab active">Book PDF Page Selector</button>
+          <button id="tabPhotos" type="button" class="tab">Photos / Multi-Image</button>
+        </div>
+
+        <div class="grid2" style="margin-bottom: 12px">
           <div>
             <label for="titleInput">Song Title (optional)</label>
-            <input id="titleInput" type="text" placeholder="e.g. Moonlight Sonata Mvt 1" />
+            <input id="titleInput" type="text" placeholder="e.g. Ode to Joy" />
           </div>
           <div id="tokenWrap" style="display: none">
             <label for="tokenInput">Access Token (X-OMR-Token)</label>
@@ -120,24 +158,54 @@
           </div>
         </div>
 
-        <input id="fileInput" type="file" multiple accept="image/*,.pdf" hidden />
-        <input id="camInput" type="file" accept="image/*" capture="environment" hidden />
+        <!-- PANEL 1: VISUAL BOOK PDF PAGE SELECTOR -->
+        <div id="panelPdf">
+          <input id="bookPdfInput" type="file" accept="application/pdf,.pdf" hidden />
+          <div class="row">
+            <button id="openBookBtn" type="button" class="primary">Open Book PDF</button>
+            <span id="bookMeta" class="sub" style="margin: 0"></span>
+            <button id="clearSelBtn" type="button" class="danger" style="margin-left: auto; display: none">Clear Selection</button>
+          </div>
 
-        <div class="row" style="margin-top: 12px">
-          <button id="addBtn" type="button">+ Add Pages / PDF</button>
-          <button id="camBtn" type="button">Snap Photo</button>
-          <button id="clearBtn" type="button" class="danger" style="margin-left: auto; display: none">Clear</button>
+          <div id="pdfPager" class="row" style="margin-top: 10px; display: none">
+            <button id="prevPagesBtn" type="button">← Prev 12</button>
+            <span id="pageSpanLbl" class="sub" style="margin: 0"></span>
+            <button id="nextPagesBtn" type="button">Next 12 →</button>
+            <div class="row" style="margin-left: auto; gap: 6px">
+              <input id="jumpPageInput" type="number" min="1" placeholder="Page #" style="width: 82px; padding: 6px 8px" />
+              <button id="jumpPageBtn" type="button">Go</button>
+            </div>
+          </div>
+
+          <div id="thumbGrid" class="thumb-grid"></div>
+
+          <div class="row" style="margin-top: 14px; justify-content: space-between">
+            <span id="selectedSummary" class="sub" style="margin: 0">Click sheet pages above in order.</span>
+            <button id="convertPdfBtn" type="button" class="primary" disabled>Convert Selected Pages</button>
+          </div>
         </div>
 
-        <div id="dropzone" class="dropzone">
-          <strong>Drop sheet music photos or a multi-page PDF here</strong>
-          <p class="sub">Select Page 1, Page 2, Page 3… in order. Reorder below before converting.</p>
-        </div>
+        <!-- PANEL 2: MULTI-PHOTO UPLOAD -->
+        <div id="panelPhotos" style="display: none">
+          <input id="fileInput" type="file" multiple accept="image/*,.pdf" hidden />
+          <input id="camInput" type="file" accept="image/*" capture="environment" hidden />
 
-        <div id="pageList" class="list"></div>
+          <div class="row">
+            <button id="addBtn" type="button">+ Add Pages / PDF</button>
+            <button id="camBtn" type="button">Snap Photo</button>
+            <button id="clearBtn" type="button" class="danger" style="margin-left: auto; display: none">Clear</button>
+          </div>
 
-        <div class="row" style="margin-top: 14px; justify-content: flex-end">
-          <button id="convertBtn" type="button" class="primary" disabled>Convert to MusicXML</button>
+          <div id="dropzone" class="dropzone">
+            <strong>Drop sheet music photos here</strong>
+            <p class="sub">Select Page 1, Page 2, Page 3… in order. Reorder below before converting.</p>
+          </div>
+
+          <div id="pageList" class="list"></div>
+
+          <div class="row" style="margin-top: 14px; justify-content: flex-end">
+            <button id="convertBtn" type="button" class="primary" disabled>Convert to MusicXML</button>
+          </div>
         </div>
 
         <div id="statusBox" class="status"></div>
@@ -151,23 +219,42 @@
 
     <script>
       const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+      const BATCH_SIZE = 12;
       let pages = [];
+      let pdfSession = null;
+      let pdfWindowStart = 1;
+      let selectedPdfPages = [];
+      let currentThumbs = [];
 
       const healthBadge = document.getElementById('healthBadge');
       const tokenWrap = document.getElementById('tokenWrap');
       const tokenInput = document.getElementById('tokenInput');
       const titleInput = document.getElementById('titleInput');
-      const fileInput = document.getElementById('fileInput');
-      const camInput = document.getElementById('camInput');
-      const dropzone = document.getElementById('dropzone');
-      const pageList = document.getElementById('pageList');
-      const clearBtn = document.getElementById('clearBtn');
-      const convertBtn = document.getElementById('convertBtn');
       const statusBox = document.getElementById('statusBox');
+
+      function authHeaders(extra = {}) {
+        const h = { ...extra };
+        if (tokenInput.value.trim()) h['X-OMR-Token'] = tokenInput.value.trim();
+        return h;
+      }
 
       function setStatus(kind, msg) {
         statusBox.className = 'status show ' + kind;
         statusBox.textContent = msg;
+      }
+
+      function downloadXml(data) {
+        const blob = new Blob([data.musicxml], { type: 'application/vnd.recordare.musicxml+xml' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = data.filename || 'score.musicxml';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        const mode = data.cuda_used ? 'CUDA GPU' : 'CPU';
+        setStatus('ok', `Downloaded ${data.filename} (${data.page_count} page(s), ${mode}, ${data.elapsed_sec}s).`);
       }
 
       async function checkHealth() {
@@ -188,16 +275,162 @@
         }
       }
 
+      // Tabs
+      const tabPdf = document.getElementById('tabPdf');
+      const tabPhotos = document.getElementById('tabPhotos');
+      const panelPdf = document.getElementById('panelPdf');
+      const panelPhotos = document.getElementById('panelPhotos');
+      tabPdf.onclick = () => {
+        tabPdf.classList.add('active'); tabPhotos.classList.remove('active');
+        panelPdf.style.display = 'block'; panelPhotos.style.display = 'none';
+      };
+      tabPhotos.onclick = () => {
+        tabPhotos.classList.add('active'); tabPdf.classList.remove('active');
+        panelPhotos.style.display = 'block'; panelPdf.style.display = 'none';
+      };
+
+      // Book PDF Page Selector
+      const bookPdfInput = document.getElementById('bookPdfInput');
+      const bookMeta = document.getElementById('bookMeta');
+      const pdfPager = document.getElementById('pdfPager');
+      const pageSpanLbl = document.getElementById('pageSpanLbl');
+      const thumbGrid = document.getElementById('thumbGrid');
+      const selectedSummary = document.getElementById('selectedSummary');
+      const clearSelBtn = document.getElementById('clearSelBtn');
+      const convertPdfBtn = document.getElementById('convertPdfBtn');
+      const prevPagesBtn = document.getElementById('prevPagesBtn');
+      const nextPagesBtn = document.getElementById('nextPagesBtn');
+      const jumpPageInput = document.getElementById('jumpPageInput');
+
+      function renderThumbGrid() {
+        thumbGrid.innerHTML = '';
+        currentThumbs.forEach((item) => {
+          const selIdx = selectedPdfPages.indexOf(item.page);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'thumb-card' + (selIdx >= 0 ? ' selected' : '');
+          btn.innerHTML = `
+            ${selIdx >= 0 ? `<span class="sel-order">#${selIdx + 1}</span>` : ''}
+            <img src="${item.data_url}" alt="PDF Page ${item.page}" />
+            <div class="thumb-footer">
+              <span>PDF p. ${item.page}</span>
+              <span>${selIdx >= 0 ? 'Selected' : 'Pick'}</span>
+            </div>
+          `;
+          btn.onclick = () => {
+            const idx = selectedPdfPages.indexOf(item.page);
+            if (idx >= 0) selectedPdfPages.splice(idx, 1);
+            else selectedPdfPages.push(item.page);
+            renderThumbGrid();
+          };
+          thumbGrid.appendChild(btn);
+        });
+
+        clearSelBtn.style.display = selectedPdfPages.length ? 'inline-block' : 'none';
+        convertPdfBtn.disabled = !pdfSession || selectedPdfPages.length === 0;
+        convertPdfBtn.textContent = selectedPdfPages.length
+          ? `Convert ${selectedPdfPages.length} Page${selectedPdfPages.length === 1 ? '' : 's'}`
+          : 'Convert Selected Pages';
+        selectedSummary.textContent = selectedPdfPages.length
+          ? `Selected order: ${selectedPdfPages.map((p) => 'p.' + p).join(' → ')}`
+          : 'Click sheet pages above in order.';
+      }
+
+      async function loadThumbBatch(startPage) {
+        if (!pdfSession) return;
+        pdfWindowStart = Math.max(1, Math.min(pdfSession.page_count, startPage));
+        setStatus('info', `Loading thumbnails for pages ${pdfWindowStart}–${Math.min(pdfSession.page_count, pdfWindowStart + BATCH_SIZE - 1)}…`);
+        try {
+          const res = await fetch(`/pdf/${pdfSession.session_id}/thumbs`, {
+            method: 'POST',
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ start_page: pdfWindowStart, count: BATCH_SIZE, thumb_width: 240 }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+          currentThumbs = data.pages || [];
+          pageSpanLbl.textContent = `Pages ${data.start_page}–${data.end_page} of ${data.page_count}`;
+          prevPagesBtn.disabled = data.start_page <= 1;
+          nextPagesBtn.disabled = data.end_page >= data.page_count;
+          statusBox.className = 'status';
+          renderThumbGrid();
+        } catch (err) {
+          setStatus('err', err.message || 'Could not load PDF thumbnails.');
+        }
+      }
+
+      document.getElementById('openBookBtn').onclick = () => bookPdfInput.click();
+      bookPdfInput.onchange = async () => {
+        const file = bookPdfInput.files?.[0];
+        bookPdfInput.value = '';
+        if (!file) return;
+        setStatus('info', `Opening ${file.name}…`);
+        const form = new FormData();
+        form.append('file', file, file.name);
+        try {
+          const res = await fetch('/pdf/open', { method: 'POST', headers: authHeaders(), body: form });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+          pdfSession = data;
+          selectedPdfPages = [];
+          bookMeta.textContent = `${data.filename} (${data.page_count} pages)`;
+          pdfPager.style.display = 'flex';
+          jumpPageInput.max = String(data.page_count);
+          await loadThumbBatch(1);
+        } catch (err) {
+          setStatus('err', err.message || 'Failed to open PDF.');
+        }
+      };
+
+      prevPagesBtn.onclick = () => loadThumbBatch(pdfWindowStart - BATCH_SIZE);
+      nextPagesBtn.onclick = () => loadThumbBatch(pdfWindowStart + BATCH_SIZE);
+      document.getElementById('jumpPageBtn').onclick = () => {
+        const n = parseInt(jumpPageInput.value, 10);
+        if (Number.isFinite(n) && n >= 1) loadThumbBatch(n);
+      };
+      clearSelBtn.onclick = () => { selectedPdfPages = []; renderThumbGrid(); };
+
+      convertPdfBtn.onclick = async () => {
+        if (!pdfSession || !selectedPdfPages.length) return;
+        convertPdfBtn.disabled = true;
+        setStatus('info', `Running HOMR on ${selectedPdfPages.length} PDF page(s): ${selectedPdfPages.join(', ')}…`);
+        try {
+          const res = await fetch(`/pdf/${pdfSession.session_id}/convert`, {
+            method: 'POST',
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({
+              pages: selectedPdfPages,
+              title: titleInput.value.trim() || undefined,
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+          downloadXml(data);
+        } catch (err) {
+          setStatus('err', err.message || 'Conversion failed.');
+        } finally {
+          convertPdfBtn.disabled = selectedPdfPages.length === 0;
+        }
+      };
+
+      // Multi-Photo Panel
+      const fileInput = document.getElementById('fileInput');
+      const camInput = document.getElementById('camInput');
+      const dropzone = document.getElementById('dropzone');
+      const pageList = document.getElementById('pageList');
+      const clearBtn = document.getElementById('clearBtn');
+      const convertBtn = document.getElementById('convertBtn');
+
       function addFiles(fileList) {
         const sorted = Array.from(fileList || []).sort((a, b) => collator.compare(a.name, b.name));
         for (const file of sorted) {
           const preview = file.type === 'application/pdf' ? null : URL.createObjectURL(file);
           pages.push({ file, preview });
         }
-        render();
+        renderPhotos();
       }
 
-      function render() {
+      function renderPhotos() {
         pageList.innerHTML = '';
         clearBtn.style.display = pages.length ? 'inline-block' : 'none';
         convertBtn.disabled = pages.length === 0;
@@ -229,16 +462,16 @@
           el.querySelector('.fname').textContent = p.file.name;
           el.querySelector('[data-act="up"]').onclick = () => {
             [pages[idx - 1], pages[idx]] = [pages[idx], pages[idx - 1]];
-            render();
+            renderPhotos();
           };
           el.querySelector('[data-act="down"]').onclick = () => {
             [pages[idx + 1], pages[idx]] = [pages[idx], pages[idx + 1]];
-            render();
+            renderPhotos();
           };
           el.querySelector('[data-act="rm"]').onclick = () => {
             if (p.preview) URL.revokeObjectURL(p.preview);
             pages.splice(idx, 1);
-            render();
+            renderPhotos();
           };
           pageList.appendChild(el);
         });
@@ -248,16 +481,13 @@
       document.getElementById('camBtn').onclick = () => camInput.click();
       dropzone.onclick = () => fileInput.click();
       dropzone.ondragover = (e) => e.preventDefault();
-      dropzone.ondrop = (e) => {
-        e.preventDefault();
-        addFiles(e.dataTransfer.files);
-      };
+      dropzone.ondrop = (e) => { e.preventDefault(); addFiles(e.dataTransfer.files); };
       fileInput.onchange = () => { addFiles(fileInput.files); fileInput.value = ''; };
       camInput.onchange = () => { addFiles(camInput.files); camInput.value = ''; };
       clearBtn.onclick = () => {
         pages.forEach((p) => p.preview && URL.revokeObjectURL(p.preview));
         pages = [];
-        render();
+        renderPhotos();
       };
 
       convertBtn.onclick = async () => {
@@ -269,26 +499,11 @@
         pages.forEach((p) => form.append('files', p.file, p.file.name));
         if (titleInput.value.trim()) form.append('title', titleInput.value.trim());
 
-        const headers = {};
-        if (tokenInput.value.trim()) headers['X-OMR-Token'] = tokenInput.value.trim();
-
         try {
-          const res = await fetch('/convert', { method: 'POST', headers, body: form });
+          const res = await fetch('/convert', { method: 'POST', headers: authHeaders(), body: form });
           const data = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
-
-          const blob = new Blob([data.musicxml], { type: 'application/vnd.recordare.musicxml+xml' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = data.filename || 'score.musicxml';
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          URL.revokeObjectURL(url);
-
-          const mode = data.cuda_used ? 'CUDA GPU' : 'CPU';
-          setStatus('ok', `Downloaded ${data.filename} (${data.page_count} page(s), ${mode}, ${data.elapsed_sec}s).`);
+          downloadXml(data);
         } catch (err) {
           setStatus('err', err.message || 'Conversion failed.');
         } finally {

@@ -5,6 +5,7 @@ A self-hosted, Dockerized **Web UI & REST API** for multi-page **Optical Music R
 Drop or snap **multiple pages of sheet music** (PNG, JPG, WEBP, or multi-page PDFs), reorder pages in your browser or phone, accelerate inference on your **NVIDIA CUDA GPU** (or CPU), and get a clean, merged **`.musicxml`** file ready for **MuseScore**, **Dorico**, **Sibelius**, or **Cadence Piano**.
 
 ## Features
+- **Visual Book PDF Page Selector:** Upload a full piano method book PDF once, browse fast JPEG page thumbnails (Prev/Next + Jump to page #), click only the exact sheet music pages in order, and convert just those pages to MusicXML without re-uploading the book.
 - **Multi-page scores out of the box:** Upload multiple sheet images or multi-page PDFs (rasterized at 260 DPI with `pypdfium2`) and reorder pages before stitching them into a single `.musicxml`.
 - **Phone camera ready:** Automatically applies EXIF orientation rotation (`Pillow`) and optional built-in **Cloudflare HTTPS Quick Tunnel** so mobile browsers can connect over HTTPS without mixed-content errors.
 - **NVIDIA CUDA GPU & CPU support:** Uses `homr[cuda]` (`onnxruntime-gpu`, CUDA 12.4 + cuDNN) by default with a 1-flag CPU override (`docker-compose.cpu.yml`).
@@ -48,8 +49,11 @@ Convert a folder of ordered sheet images or a PDF straight to `.musicxml`:
 ### `GET /health`
 Returns engine readiness and active ONNX Runtime providers (`CUDAExecutionProvider` vs `CPUExecutionProvider`).
 
+### `POST /pdf/open`, `POST /pdf/{session_id}/thumbs`, `POST /pdf/{session_id}/convert`, `DELETE /pdf/{session_id}`
+Stateful visual Book PDF session endpoints (30-min TTL) so clients can upload a book PDF once, paginate cached JPEG thumbnails (`start_page`, `count`, `thumb_width`), and convert only visually selected 1-based page numbers (`{ "pages": [20, 21], "title": "Ode to Joy" }`) in exact click order.
+
 ### `POST /convert`
-Multipart form upload (`files` repeated in page order, optional `title`), returns JSON:
+Multipart form upload (`files` repeated in page order, optional `title`, optional `pdf_pages` like `"20,21"` or `"14-16"`), returns JSON:
 ```bash
 curl -X POST http://localhost:8100/convert \
   -H "X-OMR-Token: your-pin" \

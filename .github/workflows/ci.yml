@@ -15,7 +15,7 @@ jobs:
           python-version: "3.12"
       - name: Install lightweight test dependencies
         run: |
-          pip install --no-cache-dir fastapi httpx pillow pytest python-multipart
+          pip install --no-cache-dir fastapi httpx pillow pypdfium2 pytest python-multipart
       - name: Run unit tests
         run: pytest -v
       - name: Validate Docker Compose configurations
