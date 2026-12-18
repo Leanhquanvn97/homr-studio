@@ -174,6 +174,17 @@ def test_pdf_session_open_thumbs_and_selected_pages_convert(monkeypatch) -> None
     assert len(thumbs["pages"]) == 2
     assert thumbs["pages"][0]["data_url"].startswith("data:image/jpeg;base64,")
 
+    render_res = client.post(
+        f"/pdf/{sid}/render-page",
+        json={"page": 2, "width": 800, "quality": 82},
+    )
+    assert render_res.status_code == 200, render_res.text
+    rendered = render_res.json()
+    assert rendered["page"] == 2
+    assert rendered["filename"] == "PianoBook_p2.jpg"
+    assert rendered["width"] >= 400
+    assert rendered["data_url"].startswith("data:image/jpeg;base64,")
+
     with patch("app.main.shutil.which", return_value="/usr/local/bin/homr"), patch(
         "app.main.subprocess.run", side_effect=fake_run
     ):

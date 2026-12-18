@@ -59,6 +59,12 @@ class PdfConvertPagesRequest(BaseModel):
     title: str | None = None
 
 
+class PdfRenderPageRequest(BaseModel):
+    page: int = Field(..., ge=1)
+    width: int = Field(1400, ge=400, le=2400)
+    quality: int = Field(84, ge=60, le=95)
+
+
 def _parse_cors_origins() -> list[str]:
     raw = os.environ.get("CORS_ORIGINS", "*").strip()
     if not raw or raw == "*":
@@ -556,6 +562,50 @@ def get_pdf_thumbnails(
         "start_page": start,
         "end_page": end,
         "pages": items,
+    }
+
+
+@app.post("/pdf/{session_id}/render-page")
+def render_pdf_page_image(
+    session_id: str,
+    payload: PdfRenderPageRequest,
+    x_omr_token: str | None = Header(default=None, alias="X-OMR-Token"),
+) -> dict[str, Any]:
+    """Renders a single PDF page at crisp reading resolution (for theory boxes, posture charts, or diagrams without OMR)."""
+    _verify_token(x_omr_token)
+    sess = _get_pdf_session(session_id)
+    if payload.page < 1 or payload.page > sess.page_count:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Page {payload.page} is out of bounds for this {sess.page_count}-page PDF.",
+        )
+
+    pdfium = _require_pdfium()
+    doc = pdfium.PdfDocument(str(sess.pdf_path))
+    try:
+        page = doc[payload.page - 1]
+        try:
+            page_w_pt = max(1.0, float(page.get_width()))
+            scale = max(0.5, min(4.0, payload.width / page_w_pt))
+            bitmap = page.render(scale=scale)
+            pil_img = bitmap.to_pil().convert("RGB")
+            img_w, img_h = pil_img.size
+            buf = io.BytesIO()
+            pil_img.save(buf, format="JPEG", quality=payload.quality, optimize=True)
+            b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+        finally:
+            page.close()
+    finally:
+        doc.close()
+
+    stem = sanitize_slug(Path(sess.filename).stem)
+    return {
+        "session_id": sess.session_id,
+        "page": payload.page,
+        "width": img_w,
+        "height": img_h,
+        "filename": f"{stem}_p{payload.page}.jpg",
+        "data_url": f"data:image/jpeg;base64,{b64}",
     }
 
 
