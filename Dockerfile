@@ -30,6 +30,9 @@ RUN uv venv --python 3.12 /opt/venv \
         "pypdfium2>=4.30.0" \
         "pillow>=10.4.0"
 
+# Pre-download HOMR ONNX model weights into the image so first scan is instant
+RUN homr --init
+
 COPY app /app/app
 
 EXPOSE 8100
